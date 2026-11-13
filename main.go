@@ -547,14 +547,16 @@ func runMainWindow() {
 						Title:   "屏蔽COM口",
 						Font:    Font{PointSize: viceFontSize, Family: fontFamily},
 						Layout:  Grid{Columns: 1},
-						MinSize: Size{Width: 150, Height: 80},
-						MaxSize: Size{Width: 300, Height: 80},
+						MinSize: Size{Width: 150, Height: 105},
+						MaxSize: Size{Width: 360, Height: 105},
 						Children: []Widget{
 							TextEdit{
 								AssignTo: &blockedCom,
 								Text:     conf.BlockedCom,
-								MinSize:  Size{Width: 150, Height: 25},
-								MaxSize:  Size{Width: 300, Height: 25},
+								Font:     Font{PointSize: 9, Family: fontFamily},
+								VScroll:  true,
+								MinSize:  Size{Width: 150, Height: 50},
+								MaxSize:  Size{Width: 360, Height: 50},
 							},
 							PushButton{
 								Text:    "确定",
@@ -562,14 +564,15 @@ func runMainWindow() {
 								MinSize: Size{Width: 80, Height: 25},
 								MaxSize: Size{Width: 300, Height: 25},
 								OnClicked: func() {
-									var sliPortIdx []string
 									var sliPortName []string
-									if blockedCom.Text() != "" {
-										sliPortIdx = strings.Split(blockedCom.Text(), ",")
-									}
-									for _, idx := range sliPortIdx {
-										portName := fmt.Sprintf("COM%v", idx)
-										sliPortName = append(sliPortName, portName)
+									text := blockedCom.Text()
+									text = strings.NewReplacer("，", ",", "\r\n", ",", "\n", ",", "\r", ",").Replace(text)
+									for _, idx := range strings.Split(text, ",") {
+										idx = strings.TrimSpace(idx)
+										if idx == "" {
+											continue
+										}
+										sliPortName = append(sliPortName, fmt.Sprintf("COM%v", idx))
 									}
 									util.RefreshPorts(sliPortName)
 									util.RefreshTableModel()

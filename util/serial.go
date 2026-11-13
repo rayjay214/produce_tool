@@ -94,10 +94,12 @@ func OpenAllPorts() {
 	}
 
 	for _, port := range ports {
-		//此端口为测试用到的虚拟端口，不打开
-		if port == "COM21" {
-			continue
-		}
+		/*
+			//此端口为测试用到的虚拟端口，不打开
+			if port == "COM21" {
+				continue
+			}
+		*/
 
 		c := &serial.Config{Name: port,
 			Baud:        115200,
