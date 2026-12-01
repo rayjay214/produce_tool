@@ -23,7 +23,7 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-var version = "V2.8"
+var version = "V2.9"
 
 var tv *walk.TableView
 var tableColumns []TableViewColumn
@@ -254,6 +254,10 @@ func refreshType() {
 		checkImei.SetChecked(true)
 	}
 
+	if network.CurrentType.UseImeiPool == "1" {
+		textHeader.SetText("8624")
+	}
+
 	if selectedType.ProtocolValue == "0" {
 		modifyProtocol.SetText("GT06")
 	} else {
@@ -361,19 +365,6 @@ func runMainWindow() {
 							},
 						},
 					},
-					/*
-						PushButton{
-							Text:      "管理型号",
-							Font:      Font{PointSize: 14, Family: fontFamily},
-							Alignment: AlignHNearVCenter,
-							MinSize:   Size{Width: 60, Height: 100},
-							MaxSize:   Size{Width: 100, Height: 100},
-							OnClicked: func() {
-								dialog.RunCheckPwdDialog(mw, selectedCb)
-							},
-						},
-
-					*/
 					GroupBox{
 						MinSize: Size{Width: 80, Height: 100},
 						MaxSize: Size{Width: 350, Height: 100},
@@ -506,6 +497,9 @@ func runMainWindow() {
 											//checkSn.SetEnabled(!enabled)
 											//checkImei.SetEnabled(!enabled)
 											textHeader.SetEnabled(!enabled)
+											if network.CurrentType.UseImeiPool == "1" {
+												textHeader.SetEnabled(false)
+											}
 											textSn.SetEnabled(!enabled)
 											if enabled {
 												controlBtn.SetText("开启写号")
