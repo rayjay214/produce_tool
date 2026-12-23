@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"produce_tool/db"
+	"produce_tool/dialog"
 	"produce_tool/network"
 	"strconv"
 	"strings"
@@ -67,6 +68,13 @@ func compareSn(p CompareSnParams, sn, imei, scanSn string, record db.CheckSnReco
 						return
 					}
 				}
+				if !doManualCheck(p) {
+					brush, _ := walk.NewSolidColorBrush(walk.RGB(255, 0, 0))
+					p.ResultEdit.SetBackground(brush)
+					p.ResultEdit.SetText("手动检测失败")
+					p.ScanSnEdit.SetText("")
+					return
+				}
 				brush, _ := walk.NewSolidColorBrush(walk.RGB(0, 255, 0))
 				p.ResultEdit.SetBackground(brush)
 				p.ResultEdit.SetText("PASS")
@@ -92,6 +100,13 @@ func compareSn(p CompareSnParams, sn, imei, scanSn string, record db.CheckSnReco
 				p.ResultEdit.SetBackground(brush)
 				p.ResultEdit.SetText(err.Error())
 			} else {
+				if !doManualCheck(p) {
+					brush, _ := walk.NewSolidColorBrush(walk.RGB(255, 0, 0))
+					p.ResultEdit.SetBackground(brush)
+					p.ResultEdit.SetText("手动检测失败")
+					p.ScanSnEdit.SetText("")
+					return
+				}
 				brush, _ := walk.NewSolidColorBrush(walk.RGB(0, 255, 0))
 				p.ResultEdit.SetBackground(brush)
 				p.ResultEdit.SetText("PASS")
@@ -129,6 +144,13 @@ func compareImei(p CompareSnParams, imei, scanSn string, record db.CheckSnRecord
 			p.ResultEdit.SetBackground(brush)
 			p.ResultEdit.SetText(err.Error())
 		} else {
+			if !doManualCheck(p) {
+				brush, _ := walk.NewSolidColorBrush(walk.RGB(255, 0, 0))
+				p.ResultEdit.SetBackground(brush)
+				p.ResultEdit.SetText("手动检测失败")
+				p.ScanSnEdit.SetText("")
+				return
+			}
 			brush, _ := walk.NewSolidColorBrush(walk.RGB(0, 255, 0))
 			p.ResultEdit.SetBackground(brush)
 			p.ResultEdit.SetText("PASS")
@@ -159,6 +181,59 @@ type CompareSnParams struct {
 	OnlyCompareSn bool
 	SetMode       bool
 	ModeResult    string
+}
+
+// 下发单条AT指令，返回是否收到OK
+func sendAtCommand(myPort *MyPort, cmd string, timeoutMs int) bool {
+	pass := new(PassParam)
+	go readPort(myPort, pass)
+	defer func() {
+		pass.stopReader = true
+		pass.stopWriter = true
+	}()
+
+	pass.str = ""
+	_, err := myPort.Port.Write([]byte(cmd))
+	if err != nil {
+		log.Errorf("send cmd %v err %v, port %v", cmd, err, myPort.Name)
+		myPort.Vaild = false
+		return false
+	}
+
+	timeout := time.Duration(timeoutMs) * time.Millisecond
+	startTime := time.Now()
+	for {
+		if time.Since(startTime) >= timeout {
+			log.Errorf("send cmd %v timeout, port %v", cmd, myPort.Name)
+			return false
+		}
+		time.Sleep(10 * time.Millisecond)
+		if strings.Contains(pass.str, "OK") || strings.Contains(pass.str, "ok") {
+			return true
+		}
+		if strings.Contains(pass.str, "ERROR") || strings.Contains(pass.str, "error") {
+			return false
+		}
+	}
+}
+
+// 手动检测：型号配置 manualCheckOpen 为 1 时，比对通过后需要人工确认检测结果
+func doManualCheck(p CompareSnParams) bool {
+	if network.CurrentType.Extra.ManualCheckOpen != "1" {
+		return true
+	}
+
+	myPort := GetPort(p.PortName)
+	if myPort.Name != p.PortName {
+		log.Errorf("manual check get port failed, port %v", p.PortName)
+		return false
+	}
+
+	sendAtCommand(myPort, "AT+FTEST=1\r\n", 2000)
+	passed := dialog.ShowManualCheckDialog(nil)
+	sendAtCommand(myPort, "AT+FTEST=0\r\n", 2000)
+
+	return passed
 }
 
 // 用于SN比较工具
