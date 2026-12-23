@@ -23,7 +23,7 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-var version = "V2.9"
+var version = "V3.0"
 
 var tv *walk.TableView
 var tableColumns []TableViewColumn

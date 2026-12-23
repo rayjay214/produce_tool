@@ -55,6 +55,7 @@ type DeviceTypeInfo struct {
 	ProtocolWriteOpen  int    //是否开启写入协议
 	ProtocolValue      string //待设置的协议
 	WifiPriorWriteOpen int    //是否开启设置wifi优先
+	TempOpen           int    //是否开启读取温度
 }
 
 var DeviceTypeInfoMap map[string]DeviceTypeInfo
@@ -154,6 +155,10 @@ func LoadDeviceTypeNetwork() {
 		if item.WriteWifiPrior == "1" {
 			wifiPriorWriteOpen = 1
 		}
+		tempOpen := 0
+		if item.Extra.TempReadOpen == "1" {
+			tempOpen = 1
+		}
 
 		var mainIp, mainPort string
 		if item.MainIp != "" {
@@ -239,6 +244,7 @@ func LoadDeviceTypeNetwork() {
 			ApnWriteOpen:       apnWriteOpen,
 			APN:                item.Apn,
 			WifiPriorWriteOpen: wifiPriorWriteOpen,
+			TempOpen:           tempOpen,
 		}
 
 		deviceTypes[item.DeviceType] = deviceInfo

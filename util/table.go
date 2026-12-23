@@ -27,6 +27,7 @@ type MyTableRow struct {
 	MainIpWrite    string
 	ApnWrite       string
 	WifiPriorWrite string
+	Temp           string
 }
 
 type MyTableModel struct {

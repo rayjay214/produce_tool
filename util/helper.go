@@ -4,6 +4,7 @@ import (
 	"github.com/lxn/walk"
 	"produce_tool/model"
 	"reflect"
+	"strconv"
 	"strings"
 )
 
@@ -43,6 +44,25 @@ func ContainsOne(str string, substrs ...string) bool {
 		}
 	}
 	return false
+}
+
+// parseTemp 将16进制温度值转换为摄氏度，设备返回值保留一位小数，如14C表示33.2度
+func parseTemp(hexStr string) (float64, bool) {
+	hexStr = strings.TrimSpace(hexStr)
+	if hexStr == "" {
+		return 0, false
+	}
+	n, err := strconv.ParseUint(hexStr, 16, 32)
+	if err != nil {
+		return 0, false
+	}
+	var raw int64
+	if n >= 0x8000 && n <= 0xFFFF {
+		raw = int64(n) - 0x10000
+	} else {
+		raw = int64(n)
+	}
+	return float64(raw) / 10, true
 }
 
 func GetFromStatus(data string) map[string]string {

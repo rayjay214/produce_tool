@@ -291,6 +291,16 @@ func writeItems(myport *MyPort, items []TestItem, pass *PassParam) {
 			}
 		}
 
+		if showValue == respValue && item.ModelColName == "Temp" {
+			if temp, ok := parseTemp(showValue); ok {
+				if temp >= 10 && temp <= 40 {
+					showValue = fmt.Sprintf("通过(%.1f℃)", temp)
+				} else {
+					showValue = fmt.Sprintf("失败(%.1f℃)", temp)
+				}
+			}
+		}
+
 		if showValue == respValue && item.ModelColName == "Protocol" {
 			switch showValue {
 			case "0":
